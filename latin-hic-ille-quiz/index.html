@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Latin Quiz: hic and ille</title>
+<style>
+:root{--bg:#f3f5f7;--card:#fff;--fg:#1b2430;--muted:#5d6b7a;--line:#d5dce3;--accent:#1f5f8b;--good:#2e7d4f;--bad:#b23a3a;--display:Georgia,serif;--body:system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#121820;--card:#1b232d;--fg:#e6ebf0;--muted:#98a6b4;--line:#2e3a47;--accent:#6fb0dc;--good:#5cc28a;--bad:#e57373;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--body);padding:24px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+main{max-width:680px;margin:0 auto;display:grid;gap:16px}
+h1{font:600 1.6rem/1.2 var(--display);margin:0}
+.sub{color:var(--muted);margin:4px 0 0}
+a{color:var(--accent)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+label{display:block;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+.btn{background:var(--accent);color:var(--bg);border:0;border-radius:8px;padding:10px 18px;font:600 1rem var(--body);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn:focus-visible,.choice:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.score{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem}
+.tag{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:6px}
+.q{font:600 1.2rem/1.4 var(--display);margin:0 0 14px;white-space:pre-line}
+.choices{display:grid;gap:8px}
+.choice{text-align:left;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:inherit;cursor:pointer}
+.choice:hover:not(:disabled){border-color:var(--accent)}
+.choice:disabled{cursor:default}
+.choice.right{border-color:var(--good);box-shadow:inset 4px 0 0 var(--good)}
+.choice.wrong{border-color:var(--bad);box-shadow:inset 4px 0 0 var(--bad)}
+.fb{margin-top:12px}
+.fb b.ok{color:var(--good)}.fb b.no{color:var(--bad)}
+.miss{padding-left:18px}.miss li{margin-bottom:10px}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<header>
+<h1>Latin Quiz: hic and ille</h1>
+<p class="sub">Demonstrative pronouns/adjectives <i>hic, haec, hoc</i> and <i>ille, illa, illud</i>. Multiple choice, one best answer each. Based on <a href="https://thelatinlibrary.com/ll1/gram8.pdf">Capitulum VIII</a>.</p>
+</header>
+
+<section class="panel" id="setup">
+  <label for="topic">Topic</label>
+  <select id="topic"></select>
+  <div class="row" style="margin-top:12px"><span class="score" id="count"></span><button class="btn" id="start">Start quiz</button></div>
+</section>
+
+<section class="panel" id="quiz" hidden>
+  <div class="row"><span class="score" id="score"></span><button class="btn ghost" id="quit">End quiz</button></div>
+  <div class="tag" id="tag" style="margin-top:12px"></div>
+  <p class="q" id="q"></p>
+  <div class="choices" id="choices"></div>
+  <div class="fb" id="fb" aria-live="polite"></div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" id="next" hidden>Next</button></div>
+</section>
+
+<section class="panel" id="done" hidden></section>
+</main>
+
+<script>
+const TOPICS={"hic":"hic, haec, hoc (this)","ille":"ille, illa, illud (that)","both":"hic and ille together"};
+// Each question: topic, prompt, choices (correct answer FIRST; order is shuffled at runtime), explanation.
+const Q=[
+// hic
+["hic", "Which form is the nominative singular feminine of hic, haec, hoc?", ["haec", "hae", "hanc", "hāc"], "Singular: hic (m.), haec (f.), hoc (n.)."],
+["hic", "Which form of hic is the genitive singular in all three genders?", ["huius", "huic", "hōrum", "hīs"], "Like all pronouns of this type, hic has -ius in the genitive singular: huius, huius, huius."],
+["hic", "Which form of hic is the dative singular in all three genders?", ["huic", "huius", "hunc", "hīs"], "The dative singular of pronouns is normally -ī, but hic is the exception: huic, huic, huic."],
+["hic", "Which form is the accusative singular masculine of hic?", ["hunc", "hanc", "hōc", "hōs"], "Accusative singular: hunc (m.), hanc (f.), hoc (n.)."],
+["hic", "Which form is the accusative singular feminine of hic?", ["hanc", "hunc", "hāc", "hās"], "Accusative singular: hunc, hanc, hoc. Hāc (with a long ā) is ablative."],
+["hic", "Which form is the ablative singular feminine of hic?", ["hāc", "hanc", "hōc", "hās"], "Ablative singular: hōc (m.), hāc (f.), hōc (n.)."],
+["hic", "Which form is the genitive plural feminine of hic?", ["hārum", "hōrum", "hae", "hās"], "Genitive plural: hōrum (m.), hārum (f.), hōrum (n.)."],
+["hic", "Which form is the nominative plural masculine of hic?", ["hī", "hae", "haec", "hōs"], "Nominative plural: hī (m.), hae (f.), haec (n.)."],
+["hic", "Which form is the nominative plural feminine of hic?", ["hae", "haec", "hī", "hās"], "Nominative plural: hī, hae, haec."],
+["hic", "Which form of hic is the dative plural and also the ablative plural in all three genders?", ["hīs", "hōs", "hās", "huius"], "Dative and ablative plural are identical: hīs, hīs, hīs."],
+["hic", "Which form of hic can be nominative singular feminine, nominative plural neuter, or accusative plural neuter?", ["haec", "hae", "hoc", "hanc"], "The nominative plural neuter haec is unusual: it is spelled like the nominative singular feminine."],
+["hic", "Which form of hic is both the nominative singular neuter and the accusative singular neuter?", ["hoc", "haec", "hanc", "huic"], "In a neuter word the nominative and accusative are always the same: hoc / hoc."],
+["hic", "Which form is the genitive plural masculine of hic?", ["hōrum", "hārum", "huius", "hōs"], "Masculine and neuter share hōrum; only the feminine has hārum."],
+["hic", "Which form is the accusative plural masculine of hic?", ["hōs", "hī", "hīs", "hās"], "Accusative plural: hōs (m.), hās (f.), haec (n.)."],
+// ille
+["ille", "Which form is the nominative singular neuter of ille, illa, illud?", ["illud", "illum", "illō", "illīus"], "Singular: ille (m.), illa (f.), illud (n.)."],
+["ille", "Which form of ille is the genitive singular in all three genders?", ["illīus", "illī", "illōrum", "illum"], "Pronouns have -īus in the genitive singular: illīus, illīus, illīus."],
+["ille", "Which form of ille is the dative singular in all three genders?", ["illī", "illīus", "illīs", "illō"], "Pronouns normally have -ī in the dative singular: illī, illī, illī."],
+["ille", "Which form is the accusative singular masculine of ille?", ["illum", "illud", "illam", "illō"], "Accusative singular: illum (m.), illam (f.), illud (n.)."],
+["ille", "Which form is the accusative singular feminine of ille?", ["illam", "illum", "illās", "illā"], "Accusative singular: illum, illam, illud."],
+["ille", "Which form is the ablative singular feminine of ille?", ["illā", "illam", "illō", "illae"], "Ablative singular: illō (m.), illā (f.), illō (n.)."],
+["ille", "Which form is the nominative plural masculine of ille?", ["illī", "illae", "illa", "illōs"], "Nominative plural: illī (m.), illae (f.), illa (n.)."],
+["ille", "Which form is the genitive plural feminine of ille?", ["illārum", "illōrum", "illīus", "illīs"], "Genitive plural: illōrum (m.), illārum (f.), illōrum (n.)."],
+["ille", "Which form is the accusative plural feminine of ille?", ["illās", "illae", "illam", "illōs"], "Accusative plural: illōs (m.), illās (f.), illa (n.)."],
+["ille", "Which form is the nominative plural neuter of ille?", ["illa", "illae", "illud", "illī"], "The neuter plural ends in -a in both the nominative and accusative: illa, illa."],
+["ille", "Which form of ille is the dative plural and also the ablative plural in all three genders?", ["illīs", "illōs", "illī", "illīus"], "Dative and ablative plural are identical: illīs, illīs, illīs."],
+["ille", "Which form is the ablative singular masculine of ille?", ["illō", "illā", "illum", "illud"], "Masculine and neuter share the ablative illō; the feminine is illā."],
+["ille", "Which form is the accusative plural masculine of ille?", ["illōs", "illās", "illī", "illīs"], "Accusative plural: illōs, illās, illa."],
+["ille", "Which form is the genitive plural masculine of ille?", ["illōrum", "illārum", "illīus", "illōs"], "Masculine and neuter share illōrum; only the feminine has illārum."],
+// both
+["both", "Hic and ille follow which pattern of declension?", ["A modified 1st and 2nd declension pattern", "The regular 3rd declension", "The 4th declension", "The 5th declension"], "Most endings come from the 1st and 2nd declensions, with changes such as -īus in the genitive singular and -ī in the dative singular."],
+["both", "Which genitive singular ending do pronouns like hic and ille show?", ["-īus (huius, illīus)", "-ae", "-ōrum", "-ī"], "All pronouns of this type show -īus in the genitive singular."],
+["both", "How does the dative singular of hic differ from that of ille?", ["Hic has huic, while ille has the regular -ī form illī", "Hic has hī, while ille has illīus", "Hic has huius, while ille has illī", "They have the same ending in -ō"], "The usual dative singular is -ī (illī), but hic is the exception: huic."],
+["both", "In Latin, hic normally points to something near the speaker, while ille points to something", ["farther away or more remote", "that is plural", "that is feminine", "that was just mentioned"], "Hic is 'this'; ille is 'that'. (This near/far contrast is the usual use of the pair.)"],
+["both", "Which phrase correctly means 'this woman' as the subject of a sentence?", ["haec fēmina", "hic fēmina", "hoc fēmina", "hae fēmina"], "A demonstrative adjective agrees with its noun in gender, number and case: fēmina is feminine, so haec."],
+["both", "Which phrase correctly means 'that boy' as the subject of a sentence?", ["ille puer", "illa puer", "illud puer", "illī puer"], "Puer is masculine singular nominative, so the adjective is ille."],
+["both", "Which phrase correctly means 'of this girl'?", ["huius puellae", "huic puellae", "hārum puellārum", "hanc puellam"], "Genitive singular: huius agrees with puellae (genitive singular)."],
+["both", "Which phrase correctly means 'to that man'?", ["illī virō", "illīus virī", "illum virum", "illōrum virōrum"], "Dative singular: illī agrees with virō."],
+["both", "Which phrase correctly means 'these gifts' as the subject of a sentence?", ["haec dōna", "hī dōna", "hae dōna", "hoc dōna"], "Dōna is neuter plural nominative, so the adjective takes the unusual neuter plural form haec."],
+["both", "Which phrase correctly means 'this temple' as the direct object?", ["hoc templum", "hunc templum", "hanc templum", "haec templum"], "Templum is neuter singular accusative, and the neuter accusative singular of hic is hoc."],
+["both", "Which phrase correctly means 'those women' as the direct object?", ["illās fēminās", "illae fēminās", "illōs fēminās", "illa fēminās"], "Fēminās is accusative plural feminine, so the adjective is illās."],
+["both", "In 'Haec taberna magna est,' what are the case, number and gender of haec?", ["Nominative singular feminine", "Nominative plural neuter", "Accusative plural neuter", "Accusative singular feminine"], "Haec agrees with the feminine singular noun taberna, which is the subject."],
+["both", "In 'Hae tabernae magnae sunt,' what are the case, number and gender of hae?", ["Nominative plural feminine", "Nominative singular feminine", "Genitive singular feminine", "Accusative plural feminine"], "Hae is the nominative plural feminine, agreeing with tabernae."],
+["both", "The form hōrum can be the genitive plural of which genders?", ["Masculine and neuter", "Feminine only", "Feminine and neuter", "Masculine only"], "Hōrum is masculine and neuter; the feminine genitive plural is hārum."],
+["both", "Which statement about the neuter forms of hic and ille is true?", ["The nominative and accusative are identical in each number", "The genitive and dative singular are identical", "The nominative and ablative are identical in each number", "The accusative plural and ablative plural are identical"], "Neuter nominative and accusative match (hoc / hoc, haec / haec, illud / illud, illa / illa). Genitive and dative singular differ (huius / huic, illīus / illī)."],
+["both", "Translate: Hic puer illam puellam amat.", ["This boy loves that girl.", "That boy loves this girl.", "This girl loves that boy.", "These boys love that girl."], "Hic puer is the nominative subject, and illam puellam is the accusative object."],
+["both", "Translate: Illī virī hās tabernās vident.", ["Those men see these shops.", "These men see those shops.", "That man sees these shops.", "Those shops see these men."], "Illī virī is nominative plural, and hās tabernās is accusative plural."],
+["both", "Translate: Huic puellae illud dōnum dat.", ["He gives that gift to this girl.", "He gives this gift to that girl.", "This girl gives that gift to him.", "That girl gives this gift to him."], "Huic puellae is dative singular (to this girl), and illud dōnum is accusative singular neuter (that gift)."],
+];
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const sel=$("topic");
+sel.innerHTML='<option value="all">All topics</option>'+Object.entries(TOPICS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+const pool=()=>sel.value==="all"?Q:Q.filter(q=>q[0]===sel.value);
+const upd=()=>{$("count").textContent=pool().length+" questions"};
+sel.onchange=upd;upd();
+let deck,pos,right,missed,answered;
+function start(list){
+  deck=shuffle(list||pool());pos=0;right=0;missed=[];
+  $("setup").hidden=true;$("done").hidden=true;$("quiz").hidden=false;show();
+}
+function show(){
+  answered=false;const [t,q,c,e]=deck[pos];
+  $("tag").textContent=TOPICS[t];$("q").textContent=q;
+  $("score").textContent=`Question ${pos+1} of ${deck.length} · ${right} correct`;
+  $("fb").innerHTML="";$("next").hidden=true;
+  const opts=shuffle(c.map((x,i)=>[x,i===0]));
+  const box=$("choices");box.innerHTML="";
+  opts.forEach(([text,ok])=>{
+    const b=document.createElement("button");b.className="choice";b.textContent=text;b.dataset.ok=ok;
+    b.onclick=()=>pick(b,ok);box.appendChild(b);
+  });
+}
+function pick(b,ok){
+  if(answered)return;answered=true;const [,,,e]=deck[pos];
+  [...$("choices").children].forEach(c=>{c.disabled=true;if(c.dataset.ok==="true")c.classList.add("right")});
+  if(ok){right++}else{b.classList.add("wrong");missed.push(deck[pos])}
+  $("fb").innerHTML=(ok?'<b class="ok">Correct.</b> ':'<b class="no">Not quite.</b> ')+e.replace(/</g,"&lt;");
+  $("score").textContent=`Question ${pos+1} of ${deck.length} · ${right} correct`;
+  $("next").hidden=false;$("next").textContent=pos+1<deck.length?"Next":"See results";$("next").focus();
+}
+$("next").onclick=()=>{pos++;pos<deck.length?show():finish()};
+$("quit").onclick=finish;
+function finish(){
+  $("quiz").hidden=true;const el=$("done");el.hidden=false;
+  const total=Math.max(right+missed.length,1);
+  el.innerHTML=`<div class="tag">Results</div><p class="q">${right} of ${right+missed.length} correct (${Math.round(right/total*100)}%)</p>`+
+   (missed.length?`<p class="sub">Review these:</p><ol class="miss">${missed.map(([t,q,c,e])=>`<li><b>${q.replace(/</g,"&lt;")}</b><br>Answer: ${c[0].replace(/</g,"&lt;")}<br><span class="sub">${e.replace(/</g,"&lt;")}</span></li>`).join("")}</ol>`:`<p class="sub">You answered every question correctly.</p>`)+
+   `<div class="row" style="margin-top:12px"><button class="btn ghost" id="again">Choose a topic</button>${missed.length?'<button class="btn" id="retry">Retry missed questions</button>':""}</div>`;
+  const m=missed.slice();
+  $("again").onclick=()=>{el.hidden=true;$("setup").hidden=false;upd()};
+  if($("retry"))$("retry").onclick=()=>start(m);
+}
+$("start").onclick=()=>start();
+</script>
+</body></html>
